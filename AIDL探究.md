@@ -292,5 +292,101 @@ reply.writeNoException();
 private android.os.IBinder mRemote;
 
 到此，我们已经通过AIDL生成的代码解释了Android Binder框架的工作原理。Binder驱动(mRemote)，即服务端与客户端连接的桥梁。
+#不生成Aidl实现多进程Service方法调用
+1. PushService内部类gistcode
+
+####内部类:
+
+    class MyBinder extends Binder {
+
+        @Override
+        protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) throws RemoteException {
+            switch (code) {
+                case 1://startNotify
+                    data.enforceInterface(DESCRIPTOR);
+                    startNotification();
+                    reply.writeNoException();
+                    return true;
+                case 2://stopNotify
+                    data.enforceInterface(DESCRIPTOR);
+                    stopNotification();
+                    reply.writeNoException();
+                    return true;
+            }
+            return super.onTransact(code, data, reply, flags);
+        }
+
+    }
+
+    private MyBinder mBinder = new MyBinder();
+    @Nullable
+    @Override
+    public IBinder onBind(Intent intent) {
+        Log.d(TAG, "onBind");
+        return mBinder;
+    }
+2. MainActivity中gistcode:
+
+        private ServiceConnection connection = new ServiceConnection() {
+        @Override
+        public void onServiceDisconnected(ComponentName name) {
+            myBinder = null;
+        }
+
+        @Override
+        public void onServiceConnected(ComponentName name, IBinder service) {
+            myBinder = service;
+        }
+        };
+
+        @Override
+        public void onClick(View v) {
+        switch (v.getId()) {
+            case R.id.start_service:
+                Intent startIntent = new Intent(this, PushService2.class);
+                startService(startIntent);
+                break;
+            case R.id.stop_service:
+                Intent stopIntent = new Intent(this, PushService2.class);
+                stopService(stopIntent);
+                break;
+            case R.id.bind_service:
+                Intent bindIntent = new Intent(this, PushService2.class);
+                bindService(bindIntent, connection, BIND_AUTO_CREATE);
+                break;
+            case R.id.unbind_service:
+                unbindService(connection);
+                break;
+            case R.id.start_notify:
+                if (myBinder != null) {
+                    bindMethod(1);
+                }
+                break;
+            case R.id.stop_notify:
+                if (myBinder != null) {
+                    bindMethod(2);
+                }
+                break;
+        }
+        }
+
+        public void bindMethod(int id) {
+        if (myBinder == null) {
+            return;
+        }
+        android.os.Parcel _data = android.os.Parcel.obtain();
+        android.os.Parcel _reply = android.os.Parcel.obtain();
+        try {
+            _data.writeInterfaceToken("PushService2");
+            myBinder.transact(id, _data, _reply, 0);
+        } catch (RemoteException e) {
+            e.printStackTrace();
+        } finally {
+            _data.recycle();
+            _reply.recycle();
+        }
+        }
+#### 补充:
+传递参数_data.writeXxx(xxx),_data.readXxx(xxx);
 # demo:
 https://github.com/xwpeng/TestAidl.git
