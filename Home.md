@@ -205,3 +205,90 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
         }
     }
 }
+# 原理探究:
+
+service 里边定义了内部类MyBinder继承IPushAidl.Stub,实现startNotify()与stopNotify().
+
+系统会维护一个IPushAidl的代理类IPushAidlProxy(里边的方法与IPushAidl一致)
+
+MainActivity在绑定Service的时候,将返回一个IBinder(猜测为代理类)
+
+myBinder = IPushAidl.Stub.asInterface(service)
+
+public static cn.lunkr.example.android.testmultiprocessreacte.aidl.IPushAidl asInterface(android.os.IBinder obj)
+{
+
+if ((obj==null)) {
+
+return null;
+
+}
+
+android.os.IInterface iin = obj.queryLocalInterface(DESCRIPTOR);
+
+if (((iin!=null)&&(iin instanceof cn.lunkr.example.android.testmultiprocessreacte.aidl.IPushAidl))) {
+
+return ((cn.lunkr.example.android.testmultiprocessreacte.aidl.IPushAidl)iin);
+
+}
+
+return new cn.lunkr.example.android.testmultiprocessreacte.aidl.IPushAidl.Stub.Proxy(obj);
+
+}
+
+然后MainActivity通过调用startNotify与stopNotify
+
+(其实有代理类通过mRemote调用service的Stub中的onTransact()执行相应的方法mRemote.transact(Stub.TRANSACTION_startNotify, _data, _reply, 0)
+
+代理类中的参数传递的实现:
+
+_data.writeInterfaceToken(DESCRIPTOR);
+
+_data.writeInt(anInt);
+
+_data.writeLong(aLong);
+
+_data.writeInt(((aBoolean)?(1):(0)));
+
+_data.writeFloat(aFloat);
+
+_data.writeDouble(aDouble);
+
+_data.writeString(aString);
+
+Stub参数的读取:
+data.enforceInterface(DESCRIPTOR);
+
+int _arg0;
+
+_arg0 = data.readInt();
+
+long _arg1;
+
+_arg1 = data.readLong();
+
+boolean _arg2;
+
+_arg2 = (0!=data.readInt());
+
+float _arg3;
+
+_arg3 = data.readFloat();
+
+double _arg4;
+
+_arg4 = data.readDouble();
+
+java.lang.String _arg5;
+
+_arg5 = data.readString();
+
+this.basicTypes(_arg0, _arg1, _arg2, _arg3, _arg4, _arg5);
+
+reply.writeNoException();
+
+//reply.writeInt(_result);调用result的返回
+
+private android.os.IBinder mRemote;
+
+到此，我们已经通过AIDL生成的代码解释了Android Binder框架的工作原理。Binder驱动(mRemote)，即服务端与客户端连接的桥梁。
