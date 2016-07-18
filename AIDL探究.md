@@ -292,4 +292,5 @@ reply.writeNoException();
 private android.os.IBinder mRemote;
 
 到此，我们已经通过AIDL生成的代码解释了Android Binder框架的工作原理。Binder驱动(mRemote)，即服务端与客户端连接的桥梁。
-# demo:https://github.com/xwpeng/TestAidl.git
+# demo:
+https://github.com/xwpeng/TestAidl.git
