@@ -14,8 +14,7 @@ Binder驱动：该对象也为Binder类的实例，客户端通过该对象访�
 # AIDL文件自动生成
 androidstudio自动生成 new --> aidlfile
 
-interface IPushAidl {
-
+    interface IPushAidl {
     /**
      * Demonstrates some basic types that you can use as parameters
      * and return values in AIDL.
@@ -28,33 +27,26 @@ interface IPushAidl {
 
     void stopNotify();
 
-}
+    }
 
 其中 #basicTypes是自带有,上面注释是说:示范一些基本类型，在ＡＩＤＬ中你能用他们作为参数与返回值．具体作用不知.
 自己定义了startNotify与stopNotify方法．
 
 编译后生成一个IPushAidl.java文件
 
-public interface IPushAidl extends android.os.IInterface
-{
-
-/** Local-side IPC implementation stub class. */
-
-public static abstract class Stub extends android.os.Binder implements cn.lunkr.example.android.testmultiprocessreacte.aidl.IPushAidl
-
-}
+    public interface IPushAidl extends android.os.IInterface
+    {
+    /** Local-side IPC implementation stub class. */
+    public static abstract class Stub extends android.os.Binder implements cn.lunkr.example.android.testmultiprocessreacte.aidl.IPushAidl
+    }
 
 里边有一个内部类Stub继承Binder并且实现IPushAidl的方法
 
 #Service的代码:
-public class PushService extends Service {
-
+    public class PushService extends Service {
     private NotificationManager mNm;
-
     private final static int NOTIFY_ID = 1;
-
     private MyBinder mBinder = new MyBinder();
-
     private final static String TAG = PushService.class.getSimpleName();
 
     @Nullable
@@ -123,9 +115,9 @@ public class PushService extends Service {
             stopNotification();
         }
     }
-}
+    }
 # 绑定service用的activity
-public class MainActivity extends AppCompatActivity implements View.OnClickListener {
+    public class MainActivity extends AppCompatActivity implements View.OnClickListener {
 
     private Button startService, stopService, bindService, unbindService, startNotify, stopNotify;
 
@@ -204,7 +196,7 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
                 break;
         }
     }
-}
+    }
 # 原理探究:
 
 service 里边定义了内部类MyBinder继承IPushAidl.Stub,实现startNotify()与stopNotify().
@@ -213,83 +205,55 @@ service 里边定义了内部类MyBinder继承IPushAidl.Stub,实现startNotify()
 
 MainActivity在绑定Service的时候,将返回一个IBinder(猜测为代理类)
 
-myBinder = IPushAidl.Stub.asInterface(service)
-
-public static cn.lunkr.example.android.testmultiprocessreacte.aidl.IPushAidl asInterface(android.os.IBinder obj)
-{
-
-if ((obj==null)) {
-
-return null;
-
-}
-
-android.os.IInterface iin = obj.queryLocalInterface(DESCRIPTOR);
-
-if (((iin!=null)&&(iin instanceof cn.lunkr.example.android.testmultiprocessreacte.aidl.IPushAidl))) {
-
-return ((cn.lunkr.example.android.testmultiprocessreacte.aidl.IPushAidl)iin);
-
-}
-
-return new cn.lunkr.example.android.testmultiprocessreacte.aidl.IPushAidl.Stub.Proxy(obj);
-
-}
+    {
+    myBinder = IPushAidl.Stub.asInterface(service);
+    public static cn.lunkr.example.android.testmultiprocessreacte.aidl.IPushAidl asInterface(android.os.IBinder      obj)
+    {
+    if ((obj==null)) {
+    return null;
+    }
+    android.os.IInterface iin = obj.queryLocalInterface(DESCRIPTOR);
+    if (((iin!=null)&&(iin instanceof cn.lunkr.example.android.testmultiprocessreacte.aidl.IPushAidl))) {
+    return ((cn.lunkr.example.android.testmultiprocessreacte.aidl.IPushAidl)iin);
+    }
+    return new cn.lunkr.example.android.testmultiprocessreacte.aidl.IPushAidl.Stub.Proxy(obj);
+    }
 
 然后MainActivity通过调用startNotify与stopNotify
 
-(其实有代理类通过mRemote调用service的Stub中的onTransact()执行相应的方法mRemote.transact(Stub.TRANSACTION_startNotify, _data, _reply, 0)
+(其实有代理类通过mRemote调用service的Stub中的onTransact()执行相应的方法
+
+    mRemote.transact(Stub.TRANSACTION_startNotify, _data, _reply, 0)
 
 代理类中的参数传递的实现:
 
-_data.writeInterfaceToken(DESCRIPTOR);
-
-_data.writeInt(anInt);
-
-_data.writeLong(aLong);
-
-_data.writeInt(((aBoolean)?(1):(0)));
-
-_data.writeFloat(aFloat);
-
-_data.writeDouble(aDouble);
-
-_data.writeString(aString);
+    _data.writeInterfaceToken(DESCRIPTOR);
+    _data.writeInt(anInt);
+    _data.writeLong(aLong);
+    _data.writeInt(((aBoolean)?(1):(0)));
+    _data.writeFloat(aFloat);
+    _data.writeDouble(aDouble);
+    _data.writeString(aString);
 
 Stub参数的读取:
-data.enforceInterface(DESCRIPTOR);
 
-int _arg0;
-
-_arg0 = data.readInt();
-
-long _arg1;
-
-_arg1 = data.readLong();
-
-boolean _arg2;
-
-_arg2 = (0!=data.readInt());
-
-float _arg3;
-
-_arg3 = data.readFloat();
-
-double _arg4;
-
-_arg4 = data.readDouble();
-
-java.lang.String _arg5;
-
-_arg5 = data.readString();
-
-this.basicTypes(_arg0, _arg1, _arg2, _arg3, _arg4, _arg5);
-
-reply.writeNoException();
-
-//reply.writeInt(_result);调用result的返回
-
-private android.os.IBinder mRemote;
+    data.enforceInterface(DESCRIPTOR);
+    int _arg0;
+    _arg0 = data.readInt();
+    long _arg1;
+    _arg1 = data.readLong();
+    boolean _arg2;
+    _arg2 = (0!=data.readInt());
+    float _arg3;
+    _arg3 = data.readFloat();
+    double _arg4;
+    _arg4 = data.readDouble();
+    java.lang.String _arg5;
+    _arg5 = data.readString();
+    this.basicTypes(_arg0, _arg1, _arg2, _arg3, _arg4, _arg5);
+    reply.writeNoException();
+    //reply.writeInt(_result);调用result的返回
+    private android.os.IBinder mRemote;
 
 到此，我们已经通过AIDL生成的代码解释了Android Binder框架的工作原理。Binder驱动(mRemote)，即服务端与客户端连接的桥梁。
 #不生成Aidl实现多进程Service方法调用
@@ -298,7 +262,6 @@ private android.os.IBinder mRemote;
 ####内部类:
 
     class MyBinder extends Binder {
-
         @Override
         protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) throws RemoteException {
             switch (code) {
